@@ -354,7 +354,7 @@
       if (sameName) title += ' #' + owner.compId;
       var whole = !!pinState.groups[owner.compId], individual = pinState.slots[owner.compId] || {};
       count += owner.slots.filter(function (slot) { return whole || individual[slot.id]; }).length;
-      if (managingPins && !query && !$('show-default-groups').checked && owner.compId !== sourceId && !whole &&
+      if (managingPins && !$('show-default-groups').checked && !whole &&
           !Object.keys(individual).length && owner.presetId === 'starter' && owner.slots.length === 3 &&
           owner.slots.every(function (slot,i) { return !slot.filenameOverride && slot.pattern === C.defaults().presets[0].slots[i] &&
             Object.values(slot.values || {}).every(function(v){return !v || slot.pattern.endsWith('_'+v);}); }) &&
