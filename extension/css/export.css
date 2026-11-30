@@ -69,19 +69,20 @@
 .capture-window .toolbar{height:65px;min-height:65px;gap:8px;padding:0 10px}
 .capture-window .tools{gap:8px;flex-wrap:nowrap}
 .capture-window .tools .tool{width:42px;height:40px;padding:0;min-width:40px;border:1px solid transparent;border-radius:6px}
-.capture-window #add-record{background:#107eaa;border-color:#35b8eb;color:#fff}
-.capture-window #add-record:hover:not(:disabled){background:#1597c7}
-.capture-window #save-png-copy{background:#28664f;border-color:#4b9e7c;color:#e0fff1}
-.capture-window #save-png-copy:hover:not(:disabled){background:#328263}
+.capture-window #primary-save{background:#28664f;border-color:#4b9e7c;color:#e0fff1}
+.capture-window #primary-save:hover:not(:disabled){background:#328263}
 @media(max-width:580px){.capture-window .tools{gap:6px}.capture-window .tool-divider{margin:0 2px}}
 
 .project-scope-control{display:none}.export-window .project-scope-control{display:flex;align-items:center;gap:8px;flex:none;flex-wrap:wrap;padding:8px 20px;background:#20262c;font-size:12px;border-bottom:1px solid #30363d}.project-scope-control span{font-size:11px;color:#96a7b5}.project-scope-control input{width:14px}
 
 .save-split{position:relative;display:flex}
-.capture-window .save-split #save-png-copy{border-radius:6px 0 0 6px}
+.capture-window .save-split #primary-save{border-radius:6px 0 0 6px}
 #save-options{background:#28664f;color:white;border:1px solid #4b9e7c;border-left:0;border-radius:0 6px 6px 0;padding:0 4px}
 #save-menu{position:absolute;right:0;top:100%;z-index:20;min-width:146px;background:#292d32;border:1px solid #545c64;border-radius:5px;padding:4px;box-shadow:0 4px 12px #0008}
-#save-menu button{display:block;width:100%;padding:7px 10px;text-align:left}
+#save-menu button{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;text-align:left;white-space:nowrap}
+#save-menu button[aria-pressed=true]{color:#b2efd4}
+#save-menu button[aria-pressed=true]::after{content:"✓";margin-left:auto}
+#queue-template{border-top:1px solid #454b52}
 #save-menu button:hover,#save-menu button:focus-visible{background:#39464b}
 
 .export-window .named-entry{display:none}

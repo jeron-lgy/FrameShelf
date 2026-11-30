@@ -7,7 +7,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=req
  await page.locator('#project-scope-toggle').check();await page.waitForFunction(()=>document.querySelectorAll('#board-records .board-card').length===2);
  assert.equal(await page.locator('#board-records .source-delete').count(),0);
  await page.getByRole('textbox',{name:'产品名 内容',exact:true}).fill('工程名称');await page.locator('#scope-label').click();
- await page.locator('#board-records .source-select').first().click();await page.locator('.assignment-visual').first().click();
+ await page.locator('#board-records .source-select').filter({hasText:'组合1'}).click();await page.locator('.assignment-visual').first().click();
  await page.evaluate(()=>localStorage.setItem('frameshelf-demo-comp','2'));
  await page.waitForTimeout(1300);assert.match(await page.locator('#scope-label').textContent(),/当前工程全部组合/);assert.equal(await page.locator('#board-records .board-card').count(),2);
  await page.locator('#project-scope-toggle').uncheck();await page.waitForFunction(()=>document.querySelector('#scope-label').textContent.startsWith('当前合成：'));assert.equal(await page.getByRole('textbox',{name:'产品名 内容',exact:true}).inputValue(),'单合成2');

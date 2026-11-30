@@ -19,13 +19,44 @@ test('PNG publishes before copying, requires alpha and keeps saved file on clipb
  for(const fail of [false,true]){
  const f=fixture(),events=[];f.store.waitPreview=async()=>events.push('wait');
  f.store.verify=(p,e)=>{assert.equal(e.alpha,true);assert.equal(e.width,15000);events.push('verify');return {bits:16};};
- f.store.straightPng=async()=>{events.push('correct');return 'straight.png';};
+ f.store.encodeFrame=async()=>{events.push('correct');return 'straight.png';};
  f.store.publish=(stage,path)=>{assert.equal(path,'straight.png');events.push('publish');return {path:'saved.png'};};
  f.store.cleanup=()=>events.push('cleanup');
  f.store.copyPngFile=async p=>{assert.equal(p,'saved.png');events.push('copy');if(fail)throw Error('locked');};
- const r=createRunner(f.bridge,f.store),work=r.savePng({projectKey:'p',width:15000,height:100},'out','image.png');
+ const r=createRunner(f.bridge,f.store),work=r.saveFrame({projectKey:'p',width:15000,height:100},'out','image.png','png');
  if(fail)await assert.rejects(work,/PNG 已保存到 saved.png.*locked/);else assert.equal((await work).path,'saved.png');
  assert.deepEqual(events,['wait','verify','correct','verify','publish','cleanup','copy']);assert.deepEqual(f.calls,['snapshot','directPng']);assert.equal(r.isRunning(),false);
  }
 });
-test('PNG alpha validation failure never publishes or touches clipboard',async()=>{const f=fixture();let copied=false;f.store.waitPreview=async()=>{};f.store.verify=()=>{throw Error('alpha');};f.store.publish=()=>{throw Error('must not publish');};f.store.copyPngFile=async()=>{copied=true;};const r=createRunner(f.bridge,f.store);await assert.rejects(r.savePng({projectKey:'p'},'out','x.png'),/alpha/);assert.equal(copied,false);assert.equal(r.isRunning(),false);});
+test('PNG alpha validation failure never publishes or touches clipboard',async()=>{const f=fixture();let copied=false;f.store.waitPreview=async()=>{};f.store.verify=()=>{throw Error('alpha');};f.store.publish=()=>{throw Error('must not publish');};f.store.copyPngFile=async()=>{copied=true;};const r=createRunner(f.bridge,f.store);await assert.rejects(r.saveFrame({projectKey:'p'},'out','x.png','png'),/alpha/);assert.equal(copied,false);assert.equal(r.isRunning(),false);});
+
+test('JPEG verifies the encoded RGB image before publishing and leaves the clipboard alone', async () => {
+  for (const valid of [true, false]) {
+    const f = fixture();
+    const events = [];
+    f.store.waitPreview = async () => {};
+    f.store.encodeFrame = async (stage, file, format) => {
+      assert.equal(format, 'jpeg');
+      return 'frame.jpg';
+    };
+    f.store.verify = (file, expected) => {
+      events.push(expected.kind);
+      if (expected.kind === 'PNG') return { bits: 16 };
+      assert.deepEqual(expected, { kind: 'JPEG', width: 100, height: 60, bits: 8, alpha: false });
+      if (!valid) throw Error('invalid JPEG');
+    };
+    f.store.publish = (stage, file, name, policy) => {
+      assert.equal(file, 'frame.jpg');
+      assert.equal(policy, 'rename');
+      events.push('publish');
+      return { path: name };
+    };
+    const runner = createRunner(f.bridge, f.store);
+    const saved = runner.saveFrame({ projectKey: 'p', width: 100, height: 60 }, 'out', 'photo.jpg', 'jpeg');
+    if (valid) assert.equal((await saved).path, 'photo.jpg');
+    else await assert.rejects(saved, /invalid JPEG/);
+    assert.deepEqual(events, valid ? ['PNG', 'JPEG', 'publish'] : ['PNG', 'JPEG']);
+    assert.deepEqual(f.calls, ['snapshot', 'directPng']);
+    assert.equal(runner.isRunning(), false);
+  }
+});

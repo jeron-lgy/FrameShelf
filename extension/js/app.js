@@ -277,8 +277,8 @@
     var current = latest && latest.slots.find(function (entry) { return entry.id === slot.id; });
     if (!current) throw new Error('占位已移除，请刷新后再保存。');
     var filename = C.slotFilename(latest, current) + '.png';
-    var destination = S.pngDestination(record.projectKey);
-    var result = await runner.savePng(record, destination.directory, filename, true);
+    var destination = S.frameDestination(record.projectKey, 'png');
+    var result = await runner.saveFrame(record, destination.directory, filename, 'named');
     var photosKey = 'photos:' + key, photos = S.read(photosKey, null);
     if (!photos) {
       photosKey = 'pending-photos:' + key;
@@ -501,15 +501,19 @@
       if (input) { input.focus(); input.select(); } else card.scrollIntoView({block:'nearest'});
     }, 0);
   });
-  async function savePng() {
-    if (B.demo) throw new Error('请在 AE 2025 内使用保存 PNG 并复制。');
+  async function quickSave(format) {
+    if (B.demo) throw new Error('请在 AE 2025 内使用' + (format === 'jpeg' ? ' JPG 快速保存。' : '保存 PNG 并复制。'));
     var record = await B.call('capture');
-    var destination = S.pngDestination(record.projectKey);
-    var result = await runner.savePng(record, destination.directory, destination.filename);
+    var destination = S.frameDestination(record.projectKey, format);
+    var result = await runner.saveFrame(record, destination.directory, destination.filename, format);
+    if (format === 'jpeg') {
+      $('status').textContent = 'JPG 已保存';
+      notice('已保存 JPG：' + result.path);
+      return;
+    }
     $('status').textContent = 'PNG 文件已复制 · 可前往微信 / 飞书粘贴';
     notice('已保存并复制 PNG 文件：' + result.path + '。请粘贴为文件发送，以保留透明通道。');
   }
-  async function capture() { await sync(); var r = await B.call('capture'); if (!session || r.projectKey !== session.projectKey || r.compId !== session.compId) throw new Error('合成已切换，请重新点击添加组合。'); r.id = C.uid(); session.records.push(r); persist(); render(); try { await preview(r); $('status').textContent = '组合已记录，可以继续调整独显并添加'; } catch(e) { notice('组合已记录，预览失败：' + e.message,true); } }
   async function updateCombination(old) {
     if (S.jobActive && S.jobActive()) throw new Error('请等待当前渲染完成。');
     if (S.read('recovery:' + old.projectKey, null)) throw new Error('请先处理上次中断任务的恢复记录。');
@@ -560,7 +564,6 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !$('save-menu').hidden) { toggleSaveMenu(false); $('save-options').focus(); }
   });
-  $('normal-save').onclick = guard(savePng);
   $('queue-template').onclick = guard(async function () {
     await reload();
     var select = node('select');
@@ -570,18 +573,43 @@
     select.value = S.read('perfect-save-template', '') || '';
     modal('完美保存默认模板', select, '保存', function () { S.write('perfect-save-template', select.value); });
   });
-  $('queue-png').onclick = guard(async function () {
+  async function perfectSave() {
     if (B.demo) throw new Error('请在 AE 中使用完美保存。');
     var release = S.acquireJob();
     try {
       var record = await B.call('capture');
-      var destination = S.pngDestination(record.projectKey);
+      var destination = S.frameDestination(record.projectKey, 'png');
       var result = await B.call('queuePng', { record: record, directory: destination.directory, filename: destination.filename, template: S.read('perfect-save-template', '') });
       notice('已加入渲染队列 · ' + result.template + ' · ' + result.path + '。点击 AE 的「渲染」开始输出。');
     } finally { release(); }
+  }
+  var saveActions = {
+    normal: function () { return quickSave('png'); },
+    named: function () { page('named'); },
+    perfect: perfectSave,
+    jpeg: function () { return quickSave('jpeg'); }
+  };
+  var modeButtons = Array.from(document.querySelectorAll('[data-save-mode]'));
+  var selectedMode = 'normal';
+  function showSaveMode(value) {
+    var selected = modeButtons.find(function (b) { return b.dataset.saveMode === value; }) || modeButtons[0];
+    selectedMode = selected.dataset.saveMode;
+    var primary = $('primary-save');
+    primary.title = selected.title;
+    primary.setAttribute('aria-label', selected.title);
+    primary.querySelector('use').setAttribute('href', selected.querySelector('use').getAttribute('href'));
+    modeButtons.forEach(function (b) { b.setAttribute('aria-pressed', String(b === selected)); });
+  }
+  modeButtons.forEach(function (b) {
+    b.onclick = guard(function () {
+      toggleSaveMenu(false);
+      S.write('primary-save-mode', b.dataset.saveMode);
+      showSaveMode(b.dataset.saveMode);
+      return saveActions[selectedMode]();
+    });
   });
-  $('save-png-copy').onclick = guard(savePng);
-  ['add-record', 'empty-add'].forEach(function (id) { $(id).onclick = guard(capture); }); $('export-button').onclick = guard(exportWindow ? review : openExport); $('export-top').onclick = guard(openExport);
+  $('primary-save').onclick = guard(function () { return saveActions[selectedMode](); });
+  $('export-button').onclick = guard(exportWindow ? review : openExport); $('export-top').onclick = guard(openExport);
   $('sync-project').onclick = guard(sync); $('reload-profiles').onclick = guard(reload); $('search').oninput = render;
   $('refresh-previews').onclick = guard(async function () { for (var i = 0; i < session.records.length; i++) await preview(session.records[i]); });
   $('field-separator').oninput=function(){session.naming.separator=this.value;persist();updateNames();};
@@ -646,6 +674,24 @@
   }
   window.addEventListener('focus', refreshShared);
   window.setInterval(refreshShared, 1000);
-  async function init() { lock(true); $('status').textContent = '正在读取工程与模板…'; try { config = S.read('config', null) || C.defaults(); rememberConfig(); config.settings = Object.assign(C.defaults().settings, config.settings); $('demo-banner').hidden = !B.demo; await sync(); await reload(); page(exportWindow ? 'board' : 'workspace'); $('status').textContent = '准备就绪'; } catch (e) { notice(e.message, true); $('status').textContent = '初始化失败，请检查 AE 工程或重新打开面板'; } finally { lock(false); } }
+  async function init() {
+    lock(true);
+    $('status').textContent = '正在读取工程与模板…';
+    try {
+      showSaveMode(S.read('primary-save-mode', 'normal'));
+      config = S.read('config', null) || C.defaults();
+      rememberConfig();
+      config.settings = Object.assign(C.defaults().settings, config.settings);
+      $('demo-banner').hidden = !B.demo;
+      if (!exportWindow) page('named');
+      await sync();
+      await reload();
+      if (exportWindow) page('board');
+      $('status').textContent = '准备就绪';
+    } catch (e) {
+      notice(e.message, true);
+      $('status').textContent = '初始化失败，请检查 AE 工程或重新打开面板';
+    } finally { lock(false); }
+  }
   init();
 }());

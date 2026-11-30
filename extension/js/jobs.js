@@ -35,26 +35,27 @@
         return { path: previewPath, at: Date.now() };
       } finally { running = false; release(); }
     }
-    async function savePng(record, directory, filename, named) {
+    async function saveFrame(record, directory, filename, format) {
+      var jpeg = format === 'jpeg', named = format === 'named';
       if (running) throw new Error('已有任务正在执行。');
-      if (!store.native) throw new Error('请在 AE 2025 内保存 PNG，演示模式不能复制文件。');
+      if (!store.native) throw new Error('请在 AE 2025 内保存当前帧。');
       var release = store.acquireJob ? store.acquireJob() : function () {};
       running = true;
       try {
-        status('正在保存原尺寸透明 PNG…');
+        status(jpeg ? '正在保存原尺寸 JPG…' : '正在保存原尺寸透明 PNG…');
         var stage = store.stage(directory);
         var output = await hostJob('directPng', { record: record, directory: stage.directory }, [record], record.projectKey);
         await store.waitPreview(stage, output.path);
         var sourceInfo = store.verify(output.path, { kind: 'PNG', width: record.width, height: record.height, alpha: true });
-        var corrected = await store.straightPng(stage, output.path, named);
-        store.verify(corrected, { kind: 'PNG', width: record.width, height: record.height, bits: sourceInfo.bits, alpha: true });
-        var published = store.publish(stage, corrected, filename, 'rename');
+        var encoded = await store.encodeFrame(stage, output.path, format);
+        store.verify(encoded, { kind: jpeg ? 'JPEG' : 'PNG', width: record.width, height: record.height, bits: jpeg ? 8 : sourceInfo.bits, alpha: !jpeg });
+        var published = store.publish(stage, encoded, filename, 'rename');
         if (named) {
           try { published.thumbnail = store.readSlotThumbnail(stage); }
           catch (_) { published.thumbnail = ''; }
         }
         try { store.cleanup(stage); } catch (_) { /* Published file must remain available for pasting. */ }
-        if (named) return published;
+        if (named || jpeg) return published;
         status('PNG 已保存，正在复制文件…');
         try { await store.copyPngFile(published.path); }
         catch (error) { throw new Error('PNG 已保存到 ' + published.path + '，但复制失败：' + error.message + '。可在资源管理器中复制此文件。'); }
@@ -104,7 +105,7 @@
         throw error;
       } finally { running = false; release(); }
     }
-    return { preview: preview, savePng: savePng, batch: batch, stop: function () { stop = true; }, isRunning: function () { return running; } };
+    return { preview: preview, saveFrame: saveFrame, batch: batch, stop: function () { stop = true; }, isRunning: function () { return running; } };
   }
   if (typeof window !== 'undefined') window.FrameShelfJobs = { createRunner: createRunner };
   if (typeof module === 'object' && module.exports) module.exports = { createRunner: createRunner };

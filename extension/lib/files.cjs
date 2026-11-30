@@ -160,7 +160,7 @@ function createStore(root) {
       const directory = path.join(root, 'logs');
       fs.mkdirSync(directory, { recursive: true });
       const day = new Date().toISOString().slice(0, 10);
-      const data = Object.assign({ at: new Date().toISOString(), plugin: '0.13.2', node: process.version, platform: process.platform, windows: require('os').release() }, entry);
+      const data = Object.assign({ at: new Date().toISOString(), plugin: '0.20.0', node: process.version, platform: process.platform, windows: require('os').release() }, entry);
       if (entry.directory) data.nodeDirectoryExists = fs.existsSync(entry.directory);
       fs.appendFileSync(path.join(directory, 'render-' + day + '.jsonl'), JSON.stringify(data) + '\n', 'utf8');
     } catch (_) { /* Best-effort diagnostics. */ }
@@ -183,13 +183,14 @@ function createStore(root) {
     }
     return result;
   }
-  function pngDestination(projectFile, now = new Date()) {
-    if (!projectFile || !path.isAbsolute(projectFile) || !fs.existsSync(projectFile)) throw new Error('请先保存 AE 工程，再保存 PNG。');
-    const directory = path.join(path.dirname(projectFile), 'FrameShelf PNG');
+  function frameDestination(projectFile, format, now = new Date()) {
+    const jpeg = format === 'jpeg';
+    if (!projectFile || !path.isAbsolute(projectFile) || !fs.existsSync(projectFile)) throw new Error('请先保存 AE 工程，再保存当前帧。');
+    const directory = path.join(path.dirname(projectFile), jpeg ? 'FrameShelf JPG' : 'FrameShelf PNG');
     fs.mkdirSync(directory, { recursive: true });
     const projectName = path.basename(projectFile, path.extname(projectFile));
     const pad = n => String(n).padStart(2, '0');
-    const filename = projectName + '_' + pad(now.getDate()) + pad(now.getHours()) + pad(now.getMinutes()) + '.png';
+    const filename = projectName + '_' + pad(now.getDate()) + pad(now.getHours()) + pad(now.getMinutes()) + (jpeg ? '.jpg' : '.png');
     return { directory, filename };
   }
   function imageUrl(file) {
@@ -198,13 +199,13 @@ function createStore(root) {
     if (path.dirname(real) !== previewRoot || fs.statSync(real).size > 16 * 1024 * 1024) return '';
     return 'data:image/png;base64,' + fs.readFileSync(real).toString('base64');
   }
-  async function straightPng(stage, file, thumbnail) {
+  async function encodeFrame(stage, file, format) {
     assertStage(stage, file);
-    const target = path.join(stage.directory, 'straight.png');
+    const target = path.join(stage.directory, format === 'jpeg' ? 'frame.jpg' : 'straight.png');
     const exe = path.join(process.env.SystemRoot, 'System32/WindowsPowerShell/v1.0/powershell.exe');
     await require('util').promisify(require('child_process').execFile)(exe,
-      ['-NoProfile', '-NonInteractive', '-STA', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'straight-png.ps1')],
-      {windowsHide:true, env:Object.assign({}, process.env, {FRAMESHELF_INPUT:file, FRAMESHELF_OUTPUT:target, FRAMESHELF_THUMB:thumbnail ? path.join(stage.directory, 'slot.png') : ''})});
+      ['-NoProfile', '-NonInteractive', '-STA', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'encode-frame.ps1')],
+      {windowsHide:true, env:Object.assign({}, process.env, {FRAMESHELF_INPUT:file, FRAMESHELF_OUTPUT:target, FRAMESHELF_THUMB:format === 'named' ? path.join(stage.directory, 'slot.png') : ''})});
     return target;
   }
   function readSlotThumbnail(stage) {
@@ -212,7 +213,7 @@ function createStore(root) {
     assertStage(stage, file);
     return 'data:image/png;base64,' + fs.readFileSync(file).toString('base64');
   }
-  return { compositionSessions, readSlotThumbnail, straightPng, renderDirectory, logDiagnostic, pngDestination, copyPngFile: require('./clipboard.cjs').copyPngFile, root, native: true, read, write, stage, cleanup, publish, availableNames, validateDirectory, waitPreview, savePreview, imageUrl, verify: images.verify,
+  return { compositionSessions, readSlotThumbnail, encodeFrame, renderDirectory, logDiagnostic, frameDestination, copyPngFile: require('./clipboard.cjs').copyPngFile, root, native: true, read, write, stage, cleanup, publish, availableNames, validateDirectory, waitPreview, savePreview, imageUrl, verify: images.verify,
     normalizeOutput: (job, file, profile) => { assertStage(job, file); return images.normalizeTiffAlpha(file, profile); },
     withStateLock, acquireJob: () => acquireLock('render'), jobActive: () => activeLock('render') };
 }
