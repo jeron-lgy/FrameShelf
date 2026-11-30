@@ -65,6 +65,13 @@
 .status-line #status{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .status-line #version,.export-window .status-line #version{display:inline-block;flex:none;white-space:nowrap;font-size:11px;letter-spacing:0;color:#aebbc7;margin-left:12px}
 
+/* The capture panel exposes saving and history; batch controls belong to the export panel. */
+.capture-window .tab[data-page="workspace"],
+.capture-window #refresh-previews,
+.capture-window .tool-divider,
+.capture-window #export-top,
+.capture-window .export-bar { display:none }
+
 /* Icon-only capture toolbar with distinct primary actions. */
 .capture-window .toolbar{height:65px;min-height:65px;gap:8px;padding:0 10px}
 .capture-window .tools{gap:8px;flex-wrap:nowrap}

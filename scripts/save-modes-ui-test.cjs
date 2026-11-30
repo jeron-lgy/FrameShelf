@@ -19,6 +19,17 @@ const assert = require('node:assert/strict');
     await ready();
     assert.equal(await primary.getAttribute('title'), '正常保存并复制 PNG');
     assert.equal(await page.getByRole('button', { name: /添加组合|记录第一个组合/ }).count(), 0);
+    for (const width of [360, 920]) {
+      await page.setViewportSize({ width, height: 480 });
+      for (const tab of ['history', 'named']) {
+        await page.locator('.tab[data-page=' + tab + ']').click();
+        assert.ok(await page.locator('#' + tab).isVisible());
+        for (const selector of ['.tab[data-page=workspace]', '#refresh-previews', '.tool-divider', '#export-top', '.export-bar', '#export-button']) {
+          assert.equal(await page.locator(selector).isVisible(), false, selector);
+        }
+      }
+    }
+    await page.setViewportSize({ width: 360, height: 480 });
     const icons = new Set();
     for (const [mode, notice] of [['jpeg', 'JPG 快速保存'], ['perfect', '完美保存'], ['normal', '保存 PNG 并复制'], ['named', null]]) {
       if (mode === 'named') await page.locator('.tab[data-page=history]').click();
