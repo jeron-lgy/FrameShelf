@@ -205,7 +205,7 @@ function createStore(root) {
     const exe = path.join(process.env.SystemRoot, 'System32/WindowsPowerShell/v1.0/powershell.exe');
     await require('util').promisify(require('child_process').execFile)(exe,
       ['-NoProfile', '-NonInteractive', '-STA', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'encode-frame.ps1')],
-      {windowsHide:true, env:Object.assign({}, process.env, {FRAMESHELF_INPUT:file, FRAMESHELF_OUTPUT:target, FRAMESHELF_THUMB:format === 'named' ? path.join(stage.directory, 'slot.png') : ''})});
+      {windowsHide:true, env:Object.assign({}, process.env, {FRAMESHELF_PNG8:format === 'png8' ? '1' : '0', FRAMESHELF_INPUT:file, FRAMESHELF_OUTPUT:target, FRAMESHELF_THUMB:format === 'named' ? path.join(stage.directory, 'slot.png') : ''})});
     return target;
   }
   function readSlotThumbnail(stage) {

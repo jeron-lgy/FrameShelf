@@ -12,15 +12,17 @@ const assert = require('node:assert/strict');
     async function ready() {
       await page.getByText('准备就绪', { exact: true }).waitFor();
     }
-    async function select(mode) {
-      await page.locator('#save-options').click();
-      await page.locator('[data-save-mode="' + mode + '"]').click();
-    }
     await ready();
     assert.equal(await primary.getAttribute('title'), '正常保存并复制 PNG');
     assert.equal(await page.getByRole('button', { name: /添加组合|记录第一个组合/ }).count(), 0);
     for (const width of [360, 920]) {
       await page.setViewportSize({ width, height: 480 });
+      const buttons = await page.locator('[data-save-mode], #queue-template').evaluateAll(nodes => nodes.map(node => {
+        const {top, left, right, width} = node.getBoundingClientRect();
+        return {top, left, right, width};
+      }));
+      assert.equal(buttons.length, 6);
+      assert.ok(buttons.every(b => b.width > 0 && b.left >= 0 && b.right <= width && b.top === buttons[0].top));
       for (const tab of ['history', 'named']) {
         await page.locator('.tab[data-page=' + tab + ']').click();
         assert.ok(await page.locator('#' + tab).isVisible());
@@ -31,40 +33,24 @@ const assert = require('node:assert/strict');
     }
     await page.setViewportSize({ width: 360, height: 480 });
     const icons = new Set();
-    for (const [mode, notice] of [['jpeg', 'JPG 快速保存'], ['perfect', '完美保存'], ['normal', '保存 PNG 并复制'], ['named', null]]) {
+    for (const [mode, notice] of [['png8', '保存 PNG 并复制'], ['jpeg', 'JPG 快速保存'], ['perfect', '完美保存'], ['normal', '保存 PNG 并复制'], ['named', null]]) {
       if (mode === 'named') await page.locator('.tab[data-page=history]').click();
-      await select(mode);
       const chosen = page.locator('[data-save-mode="' + mode + '"]');
-      assert.equal(await primary.getAttribute('aria-label'), await chosen.getAttribute('title'));
-      assert.equal(await chosen.getAttribute('aria-pressed'), 'true');
-      const icon = await primary.locator('use').getAttribute('href');
-      assert.equal(icon, await chosen.locator('use').getAttribute('href'));
-      icons.add(icon);
+      await chosen.click();
+      icons.add(await chosen.locator('use').getAttribute('href'));
       if (notice) assert.ok((await page.locator('#notice').innerText()).includes(notice));
       else assert.ok(await page.locator('#named').isVisible());
 
-      await page.reload();
-      await ready();
-      assert.equal(await primary.locator('use').getAttribute('href'), icon);
-      await page.locator('.tab[data-page=history]').click();
-      await primary.click();
-      if (notice) assert.ok((await page.locator('#notice').innerText()).includes(notice));
-      else assert.ok(await page.locator('#named').isVisible());
     }
-    assert.equal(icons.size, 4);
-    await page.locator('#save-options').click();
+    assert.equal(icons.size, 5);
     await page.locator('#queue-template').click();
     await page.locator('#dialog-content select').selectOption('PNG');
     await page.locator('#dialog-submit').click();
     await page.reload();
     await ready();
-    assert.equal(await primary.locator('use').getAttribute('href'), '#i-tag');
-    await page.evaluate(() => window.FrameShelfStorage.write('primary-save-mode', 'obsolete'));
-    await page.reload();
-    await ready();
-    assert.equal(await primary.getAttribute('title'), '正常保存并复制 PNG');
+    assert.equal(await primary.locator('use').getAttribute('href'), '#i-save');
     assert.deepEqual(errors, []);
-    console.log('PASS four menu actions, primary replay, icons, reload, template isolation and fallback');
+    console.log('PASS five toolbar actions, distinct icons, single-row layout and template settings');
   } finally {
     await browser.close();
   }

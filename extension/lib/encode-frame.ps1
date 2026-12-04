@@ -41,6 +41,10 @@ public static class FrameShelfEncoder {
         using (var dest = new FileStream(output, FileMode.CreateNew)) encoder.Save(dest);
     }
 
+    private static byte ToByte(byte[] bytes, int offset) {
+        return (byte)((BitConverter.ToUInt16(bytes, offset) + 128) / 257);
+    }
+
     public static void Convert(string input, string output) {
         using (var stream = File.OpenRead(input)) {
             var source = new PngBitmapDecoder(stream, BitmapCreateOptions.PreservePixelFormat | BitmapCreateOptions.IgnoreColorProfile, BitmapCacheOption.Default).Frames[0];
@@ -55,7 +59,10 @@ public static class FrameShelfEncoder {
             int stride = checked(width * (wide ? 8 : 4));
             int rows = Math.Min(height, 64);
             var bytes = new byte[checked(stride * rows)];
-            var bitmap = new WriteableBitmap(width, height, source.DpiX, source.DpiY, source.Format, null);
+            bool reduce = wide && Environment.GetEnvironmentVariable("FRAMESHELF_PNG8") == "1";
+            int outputStride = reduce ? checked(width * 4) : stride;
+            var outputBytes = reduce ? new byte[checked(outputStride * rows)] : bytes;
+            var bitmap = new WriteableBitmap(width, height, source.DpiX, source.DpiY, reduce ? PixelFormats.Bgra32 : source.Format, null);
             for (int y = 0; y < height; y += rows) {
                 var rect = new Int32Rect(0, y, width, Math.Min(rows, height-y));
                 source.CopyPixels(rect, bytes, stride, 0);
@@ -79,7 +86,16 @@ public static class FrameShelfEncoder {
                             bytes[c] = (byte)Math.Min(255, (bytes[c]*255 + alpha/2)/alpha);
                     }
                 }
-                bitmap.WritePixels(rect, bytes, stride, 0);
+                if (reduce) {
+                    // Quantize straight RGBA16 to BGRA8 after alpha correction.
+                    for (int src = 0, dst = 0; src < end; src += 8, dst += 4) {
+                        outputBytes[dst] = ToByte(bytes, src + 4);
+                        outputBytes[dst + 1] = ToByte(bytes, src + 2);
+                        outputBytes[dst + 2] = ToByte(bytes, src);
+                        outputBytes[dst + 3] = ToByte(bytes, src + 6);
+                    }
+                }
+                bitmap.WritePixels(rect, outputBytes, outputStride, 0);
             }
             var encoder = new PngBitmapEncoder();
             encoder.Frames.Add(BitmapFrame.Create(bitmap, null, null, source.ColorContexts));

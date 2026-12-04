@@ -48,7 +48,7 @@
         await store.waitPreview(stage, output.path);
         var sourceInfo = store.verify(output.path, { kind: 'PNG', width: record.width, height: record.height, alpha: true });
         var encoded = await store.encodeFrame(stage, output.path, format);
-        store.verify(encoded, { kind: jpeg ? 'JPEG' : 'PNG', width: record.width, height: record.height, bits: jpeg ? 8 : sourceInfo.bits, alpha: !jpeg });
+        store.verify(encoded, { kind: jpeg ? 'JPEG' : 'PNG', width: record.width, height: record.height, bits: jpeg || format === 'png8' ? 8 : sourceInfo.bits, alpha: !jpeg });
         var published = store.publish(stage, encoded, filename, 'rename');
         if (named) {
           try { published.thumbnail = store.readSlotThumbnail(stage); }

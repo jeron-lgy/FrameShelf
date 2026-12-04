@@ -552,18 +552,6 @@
   ['dialog-close', 'dialog-cancel'].forEach(function (id) { $(id).onclick = function () { $('dialog').close(); }; });
   document.querySelectorAll('[data-page]').forEach(function (b) { b.onclick = guard(function () { page(b.dataset.page); }); });
   $('edit-output-template').onclick = guard(async function () { if (B.demo) { notice('请在 AE 中打开原生输出模块模板窗口。'); return; } if (S.jobActive && S.jobActive()) throw new Error('请等待渲染完成后修改模板。'); var release = S.acquireJob ? S.acquireJob() : function () {}; try { await B.call('editOutputTemplates'); } finally { release(); } await reload(); notice('模板列表已刷新'); });
-  function toggleSaveMenu(open) {
-    $('save-menu').hidden = !open;
-    $('save-options').setAttribute('aria-expanded', String(open));
-  }
-  $('save-options').onclick = function () { toggleSaveMenu($('save-menu').hidden); };
-  document.addEventListener('click', function (e) {
-    if (e.target.closest('#save-options') || e.target.closest('#save-menu') && !e.target.closest('button')) return;
-    toggleSaveMenu(false);
-  });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && !$('save-menu').hidden) { toggleSaveMenu(false); $('save-options').focus(); }
-  });
   $('queue-template').onclick = guard(async function () {
     await reload();
     var select = node('select');
@@ -585,30 +573,14 @@
   }
   var saveActions = {
     normal: function () { return quickSave('png'); },
+    png8: function () { return quickSave('png8'); },
     named: function () { page('named'); },
     perfect: perfectSave,
     jpeg: function () { return quickSave('jpeg'); }
   };
-  var modeButtons = Array.from(document.querySelectorAll('[data-save-mode]'));
-  var selectedMode = 'normal';
-  function showSaveMode(value) {
-    var selected = modeButtons.find(function (b) { return b.dataset.saveMode === value; }) || modeButtons[0];
-    selectedMode = selected.dataset.saveMode;
-    var primary = $('primary-save');
-    primary.title = selected.title;
-    primary.setAttribute('aria-label', selected.title);
-    primary.querySelector('use').setAttribute('href', selected.querySelector('use').getAttribute('href'));
-    modeButtons.forEach(function (b) { b.setAttribute('aria-pressed', String(b === selected)); });
-  }
-  modeButtons.forEach(function (b) {
-    b.onclick = guard(function () {
-      toggleSaveMenu(false);
-      S.write('primary-save-mode', b.dataset.saveMode);
-      showSaveMode(b.dataset.saveMode);
-      return saveActions[selectedMode]();
-    });
+  document.querySelectorAll('[data-save-mode]').forEach(function (button) {
+    button.onclick = guard(saveActions[button.dataset.saveMode]);
   });
-  $('primary-save').onclick = guard(function () { return saveActions[selectedMode](); });
   $('export-button').onclick = guard(exportWindow ? review : openExport); $('export-top').onclick = guard(openExport);
   $('sync-project').onclick = guard(sync); $('reload-profiles').onclick = guard(reload); $('search').oninput = render;
   $('refresh-previews').onclick = guard(async function () { for (var i = 0; i < session.records.length; i++) await preview(session.records[i]); });
@@ -678,7 +650,6 @@
     lock(true);
     $('status').textContent = '正在读取工程与模板…';
     try {
-      showSaveMode(S.read('primary-save-mode', 'normal'));
       config = S.read('config', null) || C.defaults();
       rememberConfig();
       config.settings = Object.assign(C.defaults().settings, config.settings);

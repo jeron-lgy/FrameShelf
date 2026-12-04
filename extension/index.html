@@ -25,22 +25,18 @@
     <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 3h9l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.5"/></symbol>
     <symbol id="i-queue" viewBox="0 0 24 24"><path d="M3 6h16M3 12h9M3 18h6m6-7 7 5-7 5z"/></symbol>
     <symbol id="i-save" viewBox="0 0 24 24"><path d="M4 3h13l4 4v14H3V3h1ZM7 3v6h10V3M7 21v-8h10v8"/></symbol>
+    <symbol id="i-save-eight" viewBox="0 0 24 24"><path d="M11 21H3V3h13l4 4v4M7 3v6h9V3M7 21v-8h5"/><rect x="13" y="12" width="10" height="11" rx="2" fill="currentColor" stroke="none"/><path d="M18 17c-3 0-3-3.5 0-3.5s3 3.5 0 3.5c-3.6 0-3.6 4.2 0 4.2s3.6-4.2 0-4.2Z" stroke="#222" stroke-width="1.4"/></symbol>
   </defs></svg>
   <header class="toolbar">
     <div class="brand"><svg><use href="#i-shelf"/></svg><span>Frame<span class="brand-light">Shelf</span><small>分层导出</small></span></div>
     <label class="search"><svg><use href="#i-search"/></svg><input id="search" placeholder="搜索组合" aria-label="搜索组合"><kbd>/</kbd></label>
     <div class="tools">
-      <div class="save-split">
-        <button id="primary-save" class="tool" title="正常保存并复制 PNG" aria-label="正常保存并复制 PNG"><svg><use href="#i-save"/></svg></button>
-        <button id="save-options" aria-label="保存选项" aria-expanded="false" aria-controls="save-menu">▾</button>
-        <div id="save-menu" hidden>
-          <button data-save-mode="normal" title="正常保存并复制 PNG"><svg><use href="#i-save"/></svg>正常保存</button>
-          <button data-save-mode="named" title="按名称保存 · 选择命名图槽"><svg><use href="#i-tag"/></svg>按名称保存…</button>
-          <button data-save-mode="perfect" title="完美保存 · 加入 AE 渲染队列"><svg><use href="#i-queue"/></svg>完美保存…</button>
-          <button data-save-mode="jpeg" title="JPG 快速保存 · 原尺寸白底图片"><svg><use href="#i-image"/></svg>JPG 快速保存</button>
-          <button id="queue-template"><svg><use href="#i-settings"/></svg>设置默认模板…</button>
-        </div>
-      </div>
+      <button id="primary-save" data-save-mode="normal" class="tool" title="正常保存并复制 PNG" aria-label="正常保存并复制 PNG"><svg><use href="#i-save"/></svg></button>
+      <button id="save-png-eight" data-save-mode="png8" class="tool" title="保存并复制 8 bpc PNG" aria-label="保存并复制 8 bpc PNG"><svg><use href="#i-save-eight"/></svg></button>
+      <button data-save-mode="named" class="tool" title="按名称保存 · 选择命名图槽" aria-label="按名称保存 · 选择命名图槽"><svg><use href="#i-tag"/></svg></button>
+      <button data-save-mode="perfect" class="tool" title="完美保存 · 加入 AE 渲染队列" aria-label="完美保存 · 加入 AE 渲染队列"><svg><use href="#i-queue"/></svg></button>
+      <button data-save-mode="jpeg" class="tool" title="JPG 快速保存 · 原尺寸白底图片" aria-label="JPG 快速保存 · 原尺寸白底图片"><svg><use href="#i-image"/></svg></button>
+      <button id="queue-template" class="tool" title="设置完美保存默认模板" aria-label="设置完美保存默认模板"><svg><use href="#i-settings"/></svg></button>
       <button id="refresh-previews" class="tool" title="刷新全部预览" aria-label="刷新全部预览"><svg><use href="#i-refresh"/></svg></button>
       <span class="tool-divider"></span>
       <button id="export-top" class="tool" title="打开独立命名导出窗口" aria-label="命名与导出"><svg><use href="#i-export"/></svg></button>
