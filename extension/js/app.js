@@ -57,7 +57,7 @@
   }
   function lock(value) { busy = value; document.body.classList.toggle('busy', value); document.querySelectorAll('button,input,select').forEach(function (n) { if (n.id !== 'stop-button') n.disabled = value; }); $('progress-track').hidden = !value; }
   var runner = window.FrameShelfJobs.createRunner(B, S, function (s) { $('status').textContent = s.message; $('progress-fill').style.width = (s.total ? 100 * s.current / s.total : 0) + '%'; });
-  function page(name) { if (name === 'named') drawNamed(); if (exportWindow && name === 'workspace') name = 'board'; document.querySelectorAll('.page').forEach(function (n) { n.hidden = n.id !== name; }); document.querySelectorAll('.tab').forEach(function (n) { n.classList.toggle('active', n.dataset.page === name || (exportWindow && name === 'board' && n.dataset.page === 'workspace')); }); }
+  function page(name) { document.querySelector('[data-save-mode=named]').setAttribute('aria-expanded', String(name === 'named')); if (name === 'named') drawNamed(); if (exportWindow && name === 'workspace') name = 'board'; document.querySelectorAll('.page').forEach(function (n) { n.hidden = n.id !== name; }); document.querySelectorAll('.tab').forEach(function (n) { n.classList.toggle('active', n.dataset.page === name || (exportWindow && name === 'board' && n.dataset.page === 'workspace')); }); }
   function profile() { return profiles.find(function (p) { return p.name === config.settings.outputTemplate; }); }
   function checkRecovery() { $('recovery-banner').hidden = !session || !S.read('recovery:' + session.projectKey, null); }
   function modal(title, content, label, fn) { $('dialog-title').textContent = title; $('dialog-content').replaceChildren(content); $('dialog-submit').textContent = label; accept = fn; $('dialog').showModal(); }
@@ -210,7 +210,7 @@
     }
     session.compName = info.compName;
     $('project-name').textContent = info.projectName + ' / ' + info.compName;
-    $('scope-label').textContent = '当前合成：' + info.compName;
+    $('scope-label').textContent = exportWindow ? '当前合成：' + info.compName : info.compName + ' · ' + info.bits + ' bpc';
     if (changed) render();
     return changed;
   }
@@ -407,10 +407,10 @@
       save.className = 'named-save';
       var title = node('strong', slotLabel(owner, slot), 'named-filename');
       save.setAttribute('aria-label', '保存当前帧 · ' + title.textContent);
-      visual.append(save);
+
       var body = node('div', null, 'named-body'), heading = node('div', null, 'named-heading');
       title.title = title.textContent;
-      heading.append(title); body.append(heading); card.append(visual, body);
+      heading.append(title, save); body.append(heading); card.append(visual, body);
       if (!slot.filenameOverride && owner.naming) {
         owner.naming.fields.filter(function (field) { return field.type === 'custom'; }).forEach(function (field) {
           var label = node('label', null, 'named-custom'), input = node('input');
@@ -497,6 +497,7 @@
     persist(); render();
     var card = $('named-grid').querySelector('[data-slot-id="' + slot.id + '"]');
     if (card) setTimeout(function () {
+      $('named-controls').open = true;
       var input = card.querySelector('input');
       if (input) { input.focus(); input.select(); } else card.scrollIntoView({block:'nearest'});
     }, 0);
@@ -550,7 +551,7 @@
   }
   $('dialog-form').onsubmit = async function (e) { e.preventDefault(); var fn = accept; $('dialog').close(); try { await fn(); } catch (err) { notice(err.message, true); checkRecovery(); } };
   ['dialog-close', 'dialog-cancel'].forEach(function (id) { $(id).onclick = function () { $('dialog').close(); }; });
-  document.querySelectorAll('[data-page]').forEach(function (b) { b.onclick = guard(function () { page(b.dataset.page); }); });
+  document.querySelectorAll('[data-page]').forEach(function (b) { b.onclick = guard(function () { page(!exportWindow && !$(b.dataset.page).hidden ? '' : b.dataset.page); }); });
   $('edit-output-template').onclick = guard(async function () { if (B.demo) { notice('请在 AE 中打开原生输出模块模板窗口。'); return; } if (S.jobActive && S.jobActive()) throw new Error('请等待渲染完成后修改模板。'); var release = S.acquireJob ? S.acquireJob() : function () {}; try { await B.call('editOutputTemplates'); } finally { release(); } await reload(); notice('模板列表已刷新'); });
   $('queue-template').onclick = guard(async function () {
     await reload();
@@ -574,7 +575,7 @@
   var saveActions = {
     normal: function () { return quickSave('png'); },
     png8: function () { return quickSave('png8'); },
-    named: function () { page('named'); },
+    named: function () { page($('named').hidden ? 'named' : ''); },
     perfect: perfectSave,
     jpeg: function () { return quickSave('jpeg'); }
   };
@@ -642,6 +643,8 @@
     document.title = 'Frame Shelf · 命名与导出';
   } else {
     $('named-controls').append(document.querySelector('.naming'));
+    $('manage-pins').after($('named-add'));
+    document.querySelector('.tabs').prepend($('scope-label'));
     $('export-button').querySelector('span').textContent = '打开命名与导出窗口 ↗';
   }
   window.addEventListener('focus', refreshShared);
@@ -654,7 +657,7 @@
       rememberConfig();
       config.settings = Object.assign(C.defaults().settings, config.settings);
       $('demo-banner').hidden = !B.demo;
-      if (!exportWindow) page('named');
+      if (!exportWindow) page('');
       await sync();
       await reload();
       if (exportWindow) page('board');

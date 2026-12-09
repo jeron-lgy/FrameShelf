@@ -122,3 +122,26 @@
 
 
 #named-scope select{width:auto;max-width:55%}#named-scope label[hidden]{display:none}.pin-choice{display:flex;align-items:center;gap:5px;font-size:11px;margin:5px 0}
+
+/* Docked capture panel */
+.capture-window{min-width:0;background:#222326;overflow:auto}
+.capture-window .brand,.capture-window .named-entry,.capture-window .host-indicator,.capture-window #history-count,.capture-window #named>.section-heading,.capture-window .status-line{display:none}
+.capture-window .toolbar{height:50px;min-height:50px;padding:4px}
+.capture-window .tools{width:100%;margin:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+.capture-window .tools .tool{display:flex;flex-direction:column;justify-content:center;gap:2px;width:100%;min-width:0;height:42px;font-size:11px}
+.capture-window .tools .tool span{display:inline}
+.capture-window .tools .tool svg{width:16px;height:16px}
+.capture-window .tools .tool[aria-expanded=true]{background:#42454a;color:white}
+.capture-window .tools #refresh-previews,.capture-window .tools #export-top{display:none}
+.capture-window .tabs{height:26px;align-items:center;justify-content:space-between;padding:0 10px;gap:6px}
+.capture-window .tabs #scope-label{padding:0;border:0;background:transparent;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#bcc4cb}
+.capture-window .tabs .tab[data-page=history]{flex:none;color:#b1cedf}
+.capture-window #named{padding:9px;min-height:0}
+.capture-window #named-controls summary{padding:7px 9px;border:1px solid #505459;border-radius:4px;font-weight:600}
+.capture-window #named-grid,.capture-window .named-group-cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,125px),1fr));gap:8px}
+.capture-window .named-card{padding:8px;background:#232528;border-color:#45484c}
+.capture-window .named-visual{height:78px;border:0;background:#1a1c1e}
+.capture-window .named-heading{flex-wrap:wrap;justify-content:space-between;gap:5px}
+.capture-window .named-filename{flex:1 1 auto;max-width:100%}
+.capture-window .named-save{position:static;opacity:1;pointer-events:auto;margin:0;background:#34373b;border-color:#44494e}
+.capture-window #named-controls:not([open])~#named-grid .named-edit-row,.capture-window #named-controls:not([open])~#named-grid .named-custom{display:none}
