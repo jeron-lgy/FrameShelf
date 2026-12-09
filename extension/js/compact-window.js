@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   var cep = window.__adobe_cep__;
-  if (!cep || cep.getExtensionId() !== 'com.frameshelf.ae.compact') return;
+  if (!cep || cep.getExtensionId() !== 'com.frameshelf.ae.panel') return;
 
   var named = document.getElementById('named');
   var history = document.getElementById('history');
