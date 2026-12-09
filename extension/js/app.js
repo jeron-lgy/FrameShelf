@@ -662,8 +662,10 @@
       await reload();
       if (exportWindow) page('board');
       $('status').textContent = '准备就绪';
+      if (S.logDiagnostic) S.logDiagnostic({event:'panel-ready', extension:window.__adobe_cep__.getExtensionId()});
     } catch (e) {
       notice(e.message, true);
+      if (S.logDiagnostic) S.logDiagnostic({event:'panel-init-error', detail:e.message});
       $('status').textContent = '初始化失败，请检查 AE 工程或重新打开面板';
     } finally { lock(false); }
   }
