@@ -10,24 +10,7 @@ function createStore(root) {
   fs.mkdirSync(path.join(root, 'scratch'), { recursive: true });
   const digest = name => crypto.createHash('sha256').update(name, 'utf8').digest('hex').slice(0, 32);
   const fileFor = name => path.join(root, digest(name) + '.json');
-  function activeLock(name) {
-    const file = path.join(root, name + '.lock');
-    if (!fs.existsSync(file)) return false;
-    let owner;
-    try { owner = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (_) { return true; }
-    try { process.kill(owner.pid, 0); return true; }
-    catch (e) { if (e.code !== 'ESRCH') return true; }
-    // A process which has exited cannot still be rendering or writing this store.
-    if (fs.readFileSync(file, 'utf8') === JSON.stringify(owner)) fs.unlinkSync(file);
-    return fs.existsSync(file);
-  }
-  function acquireLock(name) {
-    activeLock(name);
-    const file = path.join(root, name + '.lock'), token = crypto.randomBytes(12).toString('hex');
-    try { fs.writeFileSync(file, JSON.stringify({ pid: process.pid, token }), { flag: 'wx', encoding: 'utf8' }); }
-    catch (e) { if (e.code === 'EEXIST') throw new Error(name === 'render' ? '另一个 Frame Shelf 窗口正在渲染，请等待完成。' : '另一窗口正在保存，请稍后重试。'); throw e; }
-    return function () { const owner = JSON.parse(fs.readFileSync(file, 'utf8')); if (owner.token !== token) throw new Error('任务锁归属异常。'); fs.unlinkSync(file); };
-  }
+  const { activeLock, acquireLock } = require('./locks.cjs').createLocks(root);
   function withStateLock(work) { const release = acquireLock('state'); try { return work(); } finally { release(); } }
   function read(name, fallback) {
     const file = fileFor(name);
@@ -160,7 +143,7 @@ function createStore(root) {
       const directory = path.join(root, 'logs');
       fs.mkdirSync(directory, { recursive: true });
       const day = new Date().toISOString().slice(0, 10);
-      const data = Object.assign({ at: new Date().toISOString(), plugin: '0.20.6', node: process.version, platform: process.platform, windows: require('os').release() }, entry);
+      const data = Object.assign({ at: new Date().toISOString(), plugin: '0.20.9', node: process.version, platform: process.platform, windows: require('os').release() }, entry);
       if (entry.directory) data.nodeDirectoryExists = fs.existsSync(entry.directory);
       fs.appendFileSync(path.join(directory, 'render-' + day + '.jsonl'), JSON.stringify(data) + '\n', 'utf8');
     } catch (_) { /* Best-effort diagnostics. */ }

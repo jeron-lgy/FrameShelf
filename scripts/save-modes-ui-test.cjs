@@ -7,12 +7,36 @@ const assert = require('node:assert/strict');
     const page = await browser.newPage({ viewport: { width: 360, height: 480 } });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/js/bridge.js', async route => {
+      const response = await route.fetch();
+      await route.fulfill({response, body: await response.text() + `
+        window.hostCalls = [];
+        const originalCall = window.FrameShelfBridge.call;
+        window.FrameShelfBridge.call = function(method, args) {
+          window.hostCalls.push(method);
+          return originalCall(method, args);
+        };
+      `});
+    });
     await page.goto('http://127.0.0.1:4173');
     const primary = page.locator('#primary-save');
     async function ready() {
       await page.waitForFunction(() => document.querySelector('#status').textContent === '准备就绪');
     }
     await ready();
+    assert.deepEqual([...new Set(await page.evaluate(() => window.hostCalls))], ['info']);
+    await page.locator('#load-demo').click();
+    await page.waitForFunction(() => document.querySelector('#record-count').textContent === '3');
+    await page.reload();
+    await ready();
+    assert.equal(await page.locator('#record-count').textContent(), '3');
+    for (const selector of ['#gallery', '#board-records', '#board-targets', '#history-list', '#fields-editor']) {
+      assert.equal(await page.locator(selector + ' > *').count(), 0, selector);
+    }
+    await page.locator('[data-save-mode=named]').click();
+    await page.locator('#named-controls summary').click();
+    await page.locator('#fields-editor .ordered-field').first().waitFor();
+    await page.locator('[data-save-mode=named]').click();
     assert.equal(await primary.getAttribute('title'), '正常保存并复制 PNG');
     assert.equal(await page.getByRole('button', { name: /添加组合|记录第一个组合/ }).count(), 0);
     for (const width of [360, 920]) {
@@ -47,6 +71,7 @@ const assert = require('node:assert/strict');
     assert.equal(icons.size, 5);
     await page.locator('#queue-template').click();
     await page.locator('#dialog-content select').selectOption('PNG');
+    assert.ok(await page.evaluate(() => window.hostCalls.includes('profiles')));
     await page.locator('#dialog-submit').click();
     await page.reload();
     await ready();

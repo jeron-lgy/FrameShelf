@@ -57,7 +57,15 @@
   }
   function lock(value) { busy = value; document.body.classList.toggle('busy', value); document.querySelectorAll('button,input,select').forEach(function (n) { if (n.id !== 'stop-button') n.disabled = value; }); $('progress-track').hidden = !value; }
   var runner = window.FrameShelfJobs.createRunner(B, S, function (s) { $('status').textContent = s.message; $('progress-fill').style.width = (s.total ? 100 * s.current / s.total : 0) + '%'; });
-  function page(name) { document.querySelector('[data-save-mode=named]').setAttribute('aria-expanded', String(name === 'named')); if (name === 'named') drawNamed(); if (exportWindow && name === 'workspace') name = 'board'; document.querySelectorAll('.page').forEach(function (n) { n.hidden = n.id !== name; }); document.querySelectorAll('.tab').forEach(function (n) { n.classList.toggle('active', n.dataset.page === name || (exportWindow && name === 'board' && n.dataset.page === 'workspace')); }); }
+  function page(name) {
+    if (exportWindow && name === 'workspace') name = 'board';
+    document.querySelector('[data-save-mode=named]').setAttribute('aria-expanded', String(name === 'named'));
+    document.querySelectorAll('.page').forEach(function (n) { n.hidden = n.id !== name; });
+    document.querySelectorAll('.tab').forEach(function (n) {
+      n.classList.toggle('active', n.dataset.page === name || (exportWindow && name === 'board' && n.dataset.page === 'workspace'));
+    });
+    render();
+  }
   function profile() { return profiles.find(function (p) { return p.name === config.settings.outputTemplate; }); }
   function checkRecovery() { $('recovery-banner').hidden = !session || !S.read('recovery:' + session.projectKey, null); }
   function modal(title, content, label, fn) { $('dialog-title').textContent = title; $('dialog-content').replaceChildren(content); $('dialog-submit').textContent = label; accept = fn; $('dialog').showModal(); }
@@ -113,6 +121,14 @@
     if (!$('named').hidden) drawNamed();
     $('load-demo').hidden = session.scope === 'project';
     $('record-count').textContent = session.records.length; $('history-count').textContent = session.history.length;
+    if (!$('workspace').hidden) drawGallery();
+    if (!$('history').hidden) drawHistory();
+    if (!$('board').hidden) { drawBoard(); totals(); settings(); }
+    if (!$('board').hidden || (!$('named').hidden && $('named-controls').open)) drawNamingSettings();
+    checkRecovery();
+    lock(busy);
+  }
+  function drawGallery() {
     $('gallery').replaceChildren(); var query = $('search').value.toLowerCase();
     session.records.filter(function (r) { return (r.label + r.compName).toLowerCase().includes(query); }).forEach(function (r, i) {
       var card = node('article', null, 'record'); card.draggable = true; card.dataset.id = r.id;
@@ -123,12 +139,18 @@
       body.append(actions); card.append(visual, body); $('gallery').append(card);
     });
     $('empty-library').hidden = !!session.records.length; $('library-note').hidden = !session.records.length;
+  }
+  function drawNamingSettings() {
     $('preset').replaceChildren(); config.presets.forEach(function (p) { var o = new Option(p.name, p.id); $('preset').add(o); }); $('preset').value = session.presetId;
 
+    drawFields();
+  }
+  $('named-controls').ontoggle = function () {
+    if (this.open && session && !$('named').hidden) drawNamingSettings();
+  };
+  function drawHistory() {
     $('history-list').replaceChildren(); session.history.slice().reverse().forEach(function (h) { var row = node('div', null, 'history-item' + (h.ok ? '' : ' failed')); row.append(node('strong', h.filename), node('p', h.ok ? h.path : h.error), node('small', new Date(h.at).toLocaleString())); $('history-list').append(row); });
     if (!session.history.length) $('history-list').append(node('p', '导出完成后，结果会保存在这里。', 'muted'));
-    drawFields();
-    drawBoard(); totals(); settings(); checkRecovery(); lock(busy);
   }
   var fieldDragging = false;
   function drawFields() {
@@ -183,7 +205,7 @@
       var projectChanged = !session || session.scope !== 'project' || session.projectKey !== info.projectKey;
       if (projectChanged) {
         session = S.read(C.projectSessionKey(info.projectKey), null);
-        if (!session) { session = C.newSession(info.projectKey); session.scope = 'project'; session.compId = null; C.applyPreset(session, config.presets[0]); }
+        if (!session) { session = C.newSession(info.projectKey); session.scope = 'project'; session.compId = null; if (config.presets.length) C.applyPreset(session, config.presets[0]); }
         refreshProject(session); picked = null; activeSlot = null; lastShared = '';
       }
       $('scope-label').textContent = '当前工程全部组合：' + info.projectName;
@@ -604,11 +626,11 @@
   $('stop-button').onclick = function () { runner.stop(); $('status').textContent = '停止请求已记录，等待当前帧结束…'; };
   $('recover').onclick = guard(async function () { var journal = S.read('recovery:' + session.projectKey, null); await B.call('recover', { snapshot: journal.snapshot }); S.write('recovery:' + session.projectKey, null); checkRecovery(); notice('已恢复任务前的图层开关和原队列勾选状态。'); });
   $('dismiss-recovery').onclick = guard(function () { S.write('recovery:' + session.projectKey, null); checkRecovery(); });
-  $('load-demo').onclick = guard(async function () { if (session.records.length) return; session.product = '吸尘器'; for (var i = 0; i < 3; i++) { var r = await B.call('capture'); r.id = C.uid(); session.records.push(r); if (session.slots[i]) session.slots[i].recordId = r.id; } config.settings.outputTemplate = profiles[0].name; S.write(C.sessionKey(session.projectKey, session.compId), session); persist(); render(); });
+  $('load-demo').onclick = guard(async function () { if (session.records.length) return; if (!profiles.length) await reload(); session.product = '吸尘器'; for (var i = 0; i < 3; i++) { var r = await B.call('capture'); r.id = C.uid(); session.records.push(r); if (session.slots[i]) session.slots[i].recordId = r.id; } config.settings.outputTemplate = profiles[0].name; S.write(C.sessionKey(session.projectKey, session.compId), session); persist(); render(); });
   var lastShared = '';
   var polling = false;
   async function refreshShared() {
-    if (!config || fieldDragging || polling || busy || $('dialog').open || inputGate.blocked() || (S.jobActive && S.jobActive())) return;
+    if (document.hidden || !config || fieldDragging || polling || busy || $('dialog').open || inputGate.blocked() || (S.jobActive && S.jobActive())) return;
     polling = true;
     var inputRevision = inputGate.revision();
     try {
@@ -647,11 +669,12 @@
     document.querySelector('.tabs').prepend($('scope-label'));
     $('export-button').querySelector('span').textContent = '打开命名与导出窗口 ↗';
   }
+  document.addEventListener('visibilitychange', refreshShared);
   window.addEventListener('focus', refreshShared);
   window.setInterval(refreshShared, 1000);
   async function init() {
     lock(true);
-    $('status').textContent = '正在读取工程与模板…';
+    $('status').textContent = exportWindow ? '正在读取工程与模板…' : '正在读取工程…';
     try {
       config = S.read('config', null) || C.defaults();
       rememberConfig();
@@ -659,8 +682,10 @@
       $('demo-banner').hidden = !B.demo;
       if (!exportWindow) page('');
       await sync();
-      await reload();
-      if (exportWindow) page('board');
+      if (exportWindow) {
+        await reload();
+        page('board');
+      }
       $('status').textContent = '准备就绪';
       if (S.logDiagnostic) S.logDiagnostic({event:'panel-ready', extension:window.__adobe_cep__.getExtensionId()});
     } catch (e) {
