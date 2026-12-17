@@ -22,8 +22,54 @@
   var expandedHeight = 480;
   var pending = false;
   var lastTarget = null;
+  var waitingForSize = true;
+  var positionKey = 'quick-window-geometry';
+  var previous;
+  try { previous = store.read(positionKey, null); }
+  catch (error) { trace('quick-window-read-error', error.message); }
+  var initialWidth = previous && previous.width;
+  var position, widthTimer, stopTracking;
+  var stopped = false;
+  function queueWidth() {
+    clearTimeout(widthTimer);
+    widthTimer = setTimeout(rememberPosition, 250);
+  }
+  function stop() {
+    if (stopped) return;
+    stopped = true;
+    changes.disconnect();
+    clearTimeout(widthTimer);
+    window.removeEventListener('resize', initialSize);
+    window.removeEventListener('resize', queueWidth);
+    if (stopTracking) stopTracking();
+    trace('quick-window-stopped');
+  }
+  window.addEventListener('frameshelf-stop', stop);
+  document.addEventListener('visibilitychange', function () {
+    if (!stopped) trace('quick-window-visibility');
+  });
+  function rememberPosition() {
+    if (!position || window.innerWidth < 300 || window.innerWidth > screen.availWidth) return;
+    if (previous && previous.x === position.x && previous.y === position.y && previous.layout === position.layout && previous.width === window.innerWidth) return;
+    var next = { x: position.x, y: position.y, layout: position.layout, width: window.innerWidth };
+    try { store.write(positionKey, next); previous = next; }
+    catch (error) { trace('quick-window-write-error', error.message); }
+  }
+  function initialSize() {
+    if (!window.innerWidth || !window.innerHeight) return;
+    waitingForSize = false;
+    window.removeEventListener('resize', initialSize);
+    schedule();
+    window.addEventListener('resize', queueWidth);
+    stopTracking = store.trackWindow(previous, function (point) {
+      if (!position) trace('quick-window-position', point.x + ',' + point.y);
+      position = point;
+      rememberPosition();
+    }, function (event, detail) { trace('quick-window-' + event, detail); });
+  }
   function fit() {
     pending = false;
+    if (stopped || waitingForSize || !window.innerWidth || !window.innerHeight) return;
     var needsRoom = !named.hidden || !history.hidden || dialog.open;
     if (needsRoom && expanded) return;
     if (expanded && !needsRoom) expandedHeight = Math.max(240, window.innerHeight);
@@ -36,9 +82,12 @@
     // Request each layout target once; never feed native move/resize events back to AE.
     if (height === lastTarget) return;
     lastTarget = height;
-    if (Math.abs(height - window.innerHeight) > 1) {
+    var width = window.innerWidth > screen.availWidth ? Math.min(440, screen.availWidth) : window.innerWidth;
+    if (Number.isInteger(initialWidth) && initialWidth >= 300 && initialWidth <= screen.availWidth) width = initialWidth;
+    initialWidth = null;
+    if (Math.abs(height - window.innerHeight) > 1 || width !== window.innerWidth) {
       trace('quick-window-fit', 'targetHeight=' + height);
-      cep.resizeContent(window.innerWidth, height);
+      cep.resizeContent(width, height);
     }
   }
   function schedule() {
@@ -55,5 +104,6 @@
     .forEach(function (el) {
       changes.observe(el, { attributes:true, attributeFilter:['hidden'], childList:true, characterData:true, subtree:true });
     });
-  schedule();
+  window.addEventListener('resize', initialSize);
+  initialSize();
 }());

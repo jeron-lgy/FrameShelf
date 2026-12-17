@@ -34,6 +34,17 @@ const assert = require('node:assert/strict');
       assert.equal(await page.locator(selector + ' > *').count(), 0, selector);
     }
     await page.locator('[data-save-mode=named]').click();
+    const preview = page.locator('.named-visual').first();
+    const save = preview.locator('.named-save');
+    await preview.hover();
+    await save.click({ trial: true, timeout: 3000 });
+    const bounds = await preview.boundingBox(), button = await save.boundingBox();
+    assert.ok(button.y >= bounds.y && button.y + button.height <= bounds.y + bounds.height);
+    assert.equal(await page.locator('.named-body .named-save').count(), 0);
+    await page.mouse.move(0, 0);
+    assert.equal(await save.evaluate(el => getComputedStyle(el).pointerEvents), 'none');
+    await save.focus();
+    assert.equal(await save.evaluate(el => getComputedStyle(el).pointerEvents), 'auto');
     await page.locator('#named-controls summary').click();
     await page.locator('#fields-editor .ordered-field').first().waitFor();
     await page.locator('[data-save-mode=named]').click();

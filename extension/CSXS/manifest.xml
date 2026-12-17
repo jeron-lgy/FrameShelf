@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ExtensionManifest Version="7.0" ExtensionBundleId="com.frameshelf.ae" ExtensionBundleVersion="0.20.9" ExtensionBundleName="Frame Shelf">
-  <ExtensionList><Extension Id="com.frameshelf.ae.exportpanel" Version="0.20.9"/><Extension Id="com.frameshelf.ae.quickwindow" Version="0.20.9"/></ExtensionList>
+<ExtensionManifest Version="7.0" ExtensionBundleId="com.frameshelf.ae" ExtensionBundleVersion="0.20.11" ExtensionBundleName="Frame Shelf">
+  <ExtensionList><Extension Id="com.frameshelf.ae.exportpanel" Version="0.20.11"/><Extension Id="com.frameshelf.ae.quickwindow" Version="0.20.11"/><Extension Id="com.frameshelf.ae.startup" Version="0.20.11"/></ExtensionList>
   <ExecutionEnvironment>
     <HostList><Host Name="AEFT" Version="[25.0,25.9]"/></HostList>
     <LocaleList><Locale Code="All"/></LocaleList>
@@ -24,5 +24,19 @@
       <MaxSize><Width>8192</Width><Height>8192</Height></MaxSize>
       <MinSize><Width>300</Width><Height>76</Height></MinSize>
     </Geometry></UI>
+  </DispatchInfo></Extension>
+  <Extension Id="com.frameshelf.ae.startup"><DispatchInfo>
+    <Resources>
+      <MainPath>./startup.html</MainPath>
+      <CEFCommandLine><Parameter>--enable-nodejs</Parameter><Parameter>--mixed-context</Parameter></CEFCommandLine>
+    </Resources>
+    <Lifecycle>
+      <AutoVisible>false</AutoVisible>
+      <StartOn>
+        <Event>com.adobe.csxs.events.ApplicationInitialized</Event>
+        <Event>applicationActivate</Event>
+      </StartOn>
+    </Lifecycle>
+    <UI><Type>Custom</Type><Geometry><Size><Width>1</Width><Height>1</Height></Size></Geometry></UI>
   </DispatchInfo></Extension></DispatchInfoList>
 </ExtensionManifest>

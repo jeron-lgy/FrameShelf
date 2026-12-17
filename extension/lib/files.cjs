@@ -18,6 +18,15 @@ function createStore(root) {
     try { return JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '')); }
     catch (error) { throw new Error('记录文件损坏，原文件已保留：' + file); }
   }
+  function watch(name, changed) {
+    // Writes replace the file atomically, so watch its parent across renames.
+    const target = path.basename(fileFor(name));
+    const watcher = fs.watch(root, (event, filename) => {
+      if (!filename || filename === target) changed();
+    });
+    watcher.on('error', error => logDiagnostic({ event: 'watch-error', detail: error.message }));
+    return () => watcher.close();
+  }
   function write(name, value) {
     const file = fileFor(name), temp = file + '.' + crypto.randomBytes(6).toString('hex') + '.tmp';
     const fd = fs.openSync(temp, 'wx');
@@ -143,7 +152,7 @@ function createStore(root) {
       const directory = path.join(root, 'logs');
       fs.mkdirSync(directory, { recursive: true });
       const day = new Date().toISOString().slice(0, 10);
-      const data = Object.assign({ at: new Date().toISOString(), plugin: '0.20.9', node: process.version, platform: process.platform, windows: require('os').release() }, entry);
+      const data = Object.assign({ at: new Date().toISOString(), plugin: '0.20.11', pid: process.pid, node: process.version, platform: process.platform, windows: require('os').release() }, entry);
       if (entry.directory) data.nodeDirectoryExists = fs.existsSync(entry.directory);
       fs.appendFileSync(path.join(directory, 'render-' + day + '.jsonl'), JSON.stringify(data) + '\n', 'utf8');
     } catch (_) { /* Best-effort diagnostics. */ }
@@ -198,6 +207,6 @@ function createStore(root) {
   }
   return { compositionSessions, readSlotThumbnail, encodeFrame, renderDirectory, logDiagnostic, frameDestination, copyPngFile: require('./clipboard.cjs').copyPngFile, root, native: true, read, write, stage, cleanup, publish, availableNames, validateDirectory, waitPreview, savePreview, imageUrl, verify: images.verify,
     normalizeOutput: (job, file, profile) => { assertStage(job, file); return images.normalizeTiffAlpha(file, profile); },
-    withStateLock, acquireJob: () => acquireLock('render'), jobActive: () => activeLock('render') };
+    trackWindow: require('./window.cjs').trackWindow, watch, withStateLock, acquireJob: () => acquireLock('render'), jobActive: () => activeLock('render') };
 }
 module.exports = { createStore };

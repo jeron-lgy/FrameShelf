@@ -432,7 +432,8 @@
 
       var body = node('div', null, 'named-body'), heading = node('div', null, 'named-heading');
       title.title = title.textContent;
-      heading.append(title, save); body.append(heading); card.append(visual, body);
+      visual.append(save);
+      heading.append(title); body.append(heading); card.append(visual, body);
       if (!slot.filenameOverride && owner.naming) {
         owner.naming.fields.filter(function (field) { return field.type === 'custom'; }).forEach(function (field) {
           var label = node('label', null, 'named-custom'), input = node('input');
@@ -671,7 +672,13 @@
   }
   document.addEventListener('visibilitychange', refreshShared);
   window.addEventListener('focus', refreshShared);
-  window.setInterval(refreshShared, 1000);
+  var refreshTimer = window.setInterval(refreshShared, 1000);
+  window.addEventListener('frameshelf-stop', function () {
+    window.clearInterval(refreshTimer);
+    document.removeEventListener('visibilitychange', refreshShared);
+    window.removeEventListener('focus', refreshShared);
+    polling = true;
+  });
   async function init() {
     lock(true);
     $('status').textContent = exportWindow ? '正在读取工程与模板…' : '正在读取工程…';

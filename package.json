@@ -1,6 +1,6 @@
 {
   "name": "frame-shelf-ae",
-  "version": "0.20.9",
+  "version": "0.20.11",
   "private": true,
   "description": "AE 2025 composition variants and named still-image batch exports",
   "scripts": {

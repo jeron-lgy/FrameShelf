@@ -141,7 +141,5 @@
 .capture-window #named-grid,.capture-window .named-group-cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,125px),1fr));gap:8px}
 .capture-window .named-card{padding:8px;background:#232528;border-color:#45484c}
 .capture-window .named-visual{height:78px;border:0;background:#1a1c1e}
-.capture-window .named-heading{flex-wrap:wrap;justify-content:space-between;gap:5px}
 .capture-window .named-filename{flex:1 1 auto;max-width:100%}
-.capture-window .named-save{position:static;opacity:1;pointer-events:auto;margin:0;background:#34373b;border-color:#44494e}
 .capture-window #named-controls:not([open])~#named-grid .named-edit-row,.capture-window #named-controls:not([open])~#named-grid .named-custom{display:none}
