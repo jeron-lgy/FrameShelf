@@ -142,6 +142,7 @@
   }
   function drawNamingSettings() {
     $('preset').replaceChildren(); config.presets.forEach(function (p) { var o = new Option(p.name, p.id); $('preset').add(o); }); $('preset').value = session.presetId;
+    $('preset').title = $('preset').selectedOptions[0] ? $('preset').selectedOptions[0].text : '选择命名预设';
 
     drawFields();
   }
@@ -159,9 +160,25 @@
     session.naming.fields.forEach(function(f,index){
       var row=node('div',null,'ordered-field'), badge=node('span',String(index+1),'field-number'), body=node('div',null,'ordered-body');row.dataset.fieldId=f.id;
       var title=node('input');title.value=f.label;title.setAttribute('aria-label','字段标题 '+(index+1));title.onchange=function(){session.naming.fields.find(function(x){return x.id===f.id;}).label=title.value||names[f.type];persist();render();};
-      body.append(title,node('small',names[f.type]));
-      if(f.type!=='custom'){var value=node('input');value.value=f.value;value.setAttribute('aria-label',f.label+' 内容');bindText(value,function(){session.naming.fields.find(function(x){return x.id===f.id;}).value=value.value;persist();updateNames();});body.append(value);}
-      else body.append(node('small','在每张输出卡片分别填写'));
+      badge.title = '拖动调整顺序';
+      title.title = f.label + ' · ' + names[f.type] + '，点击修改字段名';
+      body.append(title, node('small', names[f.type], 'field-type'));
+      if (f.type !== 'custom') {
+        var value = node('input');
+        value.value = f.value;
+        value.placeholder = value.title = names[f.type];
+        value.setAttribute('aria-label', f.label + ' 内容');
+        bindText(value, function () {
+          session.naming.fields.find(function (field) { return field.id === f.id; }).value = value.value;
+          persist();
+          updateNames();
+        });
+        body.append(value);
+      } else {
+        var hint = node('small', '逐槽填写', 'field-hint');
+        hint.title = '在每张输出卡片分别填写';
+        body.append(hint);
+      }
       var actions=node('div',null,'order-actions');
       var up=button('上移',function(){C.moveField(session,f.id,index-1);persist();render();}),down=button('下移',function(){C.moveField(session,f.id,index+1);persist();render();});
       actions.append(up,down,button('删除',function(){session.naming.fields=session.naming.fields.filter(function(x){return x.id!==f.id;});persist();render();}));

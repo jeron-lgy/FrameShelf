@@ -109,7 +109,70 @@
 #named-controls{display:block;margin:8px 0 12px}
 #named-controls[hidden]{display:none}
 #named-controls summary{cursor:pointer;padding:6px 0;color:#a9c9da}
-.capture-window #named-controls .naming{display:block;padding:12px;border:1px solid #35414b;border-radius:5px}
+/* Keep naming controls in the compact window independent of the export sidebar. */
+.capture-window #named-controls .naming{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;
+  gap:8px 5px;align-items:center;padding:9px;overflow:visible;
+  border:1px solid #3b4147;border-radius:0 0 5px 5px;
+}
+.capture-window #named-controls[open] summary{border-radius:4px 4px 0 0;border-bottom:0}
+.capture-window .naming .section-heading{margin:0}
+.capture-window .naming h2{font-size:12px;white-space:nowrap}
+.capture-window .naming .field-label,.capture-window .naming .field-type{display:none}
+.capture-window .naming .input-row{display:contents}
+.capture-window .naming #delete-preset{grid-column:4;grid-row:1;width:24px}
+.capture-window .naming #delete-preset:hover{background:#472e2e;color:#ffb2aa}
+.capture-window .preset-actions,.capture-window .order-actions{display:flex;gap:4px}
+.naming .preset-actions button{gap:0}
+.capture-window .preset-actions button{height:28px;padding:0 8px;font-size:11px}
+.capture-window #named-controls .naming select,.capture-window .naming input{
+  height:28px;padding:3px 6px;font-size:12px;min-width:0;
+}
+.capture-window .field-composer{
+  grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;gap:4px 8px;margin:0;padding-top:7px;
+}
+.capture-window .field-composer>p{margin:0;white-space:nowrap;color:#99a6b2;font-size:10px}
+.capture-window #named-controls #add-field{grid-row:1;grid-column:3;width:102px;background:#292e33}
+.capture-window #fields-editor{grid-column:1/-1;min-width:0}
+.capture-window #fields-editor input,.capture-window #fields-editor button{margin:0}
+.capture-window .ordered-field{
+  grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:6px;
+  padding:5px 0;cursor:default;
+}
+.capture-window .field-number{width:22px;height:24px;border-radius:4px;cursor:grab}
+.capture-window .ordered-body{
+  display:grid;grid-template-columns:minmax(62px,34%) minmax(0,1fr);
+  align-items:center;gap:5px;
+}
+.capture-window .ordered-body>input:first-child{text-overflow:ellipsis}
+.capture-window .ordered-body>input:first-child:focus{text-overflow:clip}
+.capture-window .ordered-body .field-hint{font-size:11px;white-space:nowrap}
+.capture-window .order-actions{grid-column:3;gap:1px}
+.capture-window .order-actions button{height:26px;padding:0 4px;font-size:11px}
+.capture-window .order-actions button:hover{background:#343b42}
+.capture-window .separator-row{
+  grid-column:1/-1;grid-row:3;border:0;margin:0;padding:2px 0 0;
+  gap:8px;white-space:nowrap;
+}
+.capture-window .separator-row input{width:clamp(65px,22%,115px);margin-left:auto}
+.separator-row .small{font-weight:400}
+.export-window .separator-row{flex-wrap:wrap;gap:6px}
+.export-window .separator-row .small{order:1;flex-basis:100%}
+.capture-window #named-scope{gap:5px}
+.capture-window #named-scope .secondary{height:29px;padding:0 7px; font-size:11px}
+.capture-window #named-view{flex:1;min-width:100px;height:29px;padding:3px 4px;font-size:11px}
+@media(max-width:420px){
+  .capture-window .preset-actions span{display:none}
+}
+@media(max-width:345px){
+  .capture-window .naming .section-heading span{display:none}
+  .capture-window #named-controls .naming{padding:7px}
+  .capture-window .preset-actions button{padding:0 5px}
+  .capture-window .order-actions button{padding:0 3px}
+  .capture-window .ordered-field{gap:4px}
+  .capture-window .separator-row .small{display:none}
+}
 #named-controls .eyebrow{display:none}
 
 #named-scope{display:flex;align-items:center;flex-wrap:wrap;gap:8px}

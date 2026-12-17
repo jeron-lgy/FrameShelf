@@ -47,6 +47,20 @@ const assert = require('node:assert/strict');
     assert.equal(await save.evaluate(el => getComputedStyle(el).pointerEvents), 'auto');
     await page.locator('#named-controls summary').click();
     await page.locator('#fields-editor .ordered-field').first().waitFor();
+    for (const width of [300, 375, 440]) {
+      await page.setViewportSize({ width, height: 480 });
+      const compact = await page.locator('#named-controls .naming').evaluate(panel => {
+        function sameRow(selector) {
+          const boxes = Array.from(panel.querySelectorAll(selector), el => el.getBoundingClientRect());
+          return boxes.every(box => box.width > 0 && box.top < boxes[0].bottom && box.bottom > boxes[0].top);
+        }
+        return panel.scrollWidth <= panel.clientWidth &&
+          sameRow('#preset, #save-preset, #update-preset, #delete-preset') &&
+          sameRow('.field-composer h2, #add-field') &&
+          sameRow('.ordered-field:first-child input, .ordered-field:first-child button');
+      });
+      assert.ok(compact, 'Naming controls should fit at ' + width + 'px');
+    }
     await page.locator('[data-save-mode=named]').click();
     assert.equal(await primary.getAttribute('title'), '正常保存并复制 PNG');
     assert.equal(await page.getByRole('button', { name: /添加组合|记录第一个组合/ }).count(), 0);

@@ -72,13 +72,13 @@
       <p class="library-note" id="library-note" hidden><span class="tiny-dot"></span>预览仅供分配名称。工程内容变化后，可刷新预览。</p>
     </section>
     <aside class="naming">
-      <div class="section-heading"><div><p class="eyebrow">NAMING TEMPLATE</p><h2>命名预设</h2></div></div>
+      <div class="section-heading"><div><p class="eyebrow">NAMING TEMPLATE</p><h2><span>命名</span>预设</h2></div></div>
       <label class="field-label" for="preset">选择预设</label>
       <div class="input-row"><select id="preset" aria-label="命名预设"></select><button id="delete-preset" class="icon-button" title="删除当前预设"><svg><use href="#i-close"/></svg></button></div>
-      <div class="preset-actions"><button id="save-preset" class="secondary">另存预设</button><button id="update-preset" class="secondary">更新预设</button></div>
-      <div class="field-composer"><h2>命名字段</h2><p class="small muted">按以下顺序组合 · 拖动调整顺序</p><div id="fields-editor"></div>
-      <select id="add-field" aria-label="添加字段"><option value="">添加字段…</option><option value="fixed">固定名称 · 所有槽位同步</option><option value="wildcard">通配符字段 · 日期时间</option><option value="custom">自定义名字 · 每个槽位独立</option></select>
-      <label class="separator-row">字段分隔符<input id="field-separator" maxlength="10" aria-label="字段分隔符" placeholder="留空直接拼接"></label><p class="small muted">最多 10 个字符，支持空格或留空</p></div>
+      <div class="preset-actions"><button id="save-preset" class="secondary" title="另存预设" aria-label="另存预设">另存<span>预设</span></button><button id="update-preset" class="secondary" title="更新预设" aria-label="更新预设">更新<span>预设</span></button></div>
+      <div class="field-composer"><h2>命名字段</h2><p class="small muted">拖动序号排序</p><div id="fields-editor"></div>
+      <select id="add-field" aria-label="添加字段"><option value="">＋ 添加字段</option><option value="fixed">固定名称 · 所有槽位同步</option><option value="wildcard">通配符字段 · 日期时间</option><option value="custom">自定义名字 · 每个槽位独立</option></select>
+      <label class="separator-row" title="最多 10 个字符，支持空格，留空直接拼接">字段分隔符<span class="small muted">可留空，最多 10 个字符</span><input id="field-separator" maxlength="10" aria-label="字段分隔符" placeholder="留空直接拼接"></label></div>
       <span id="assignment-count" hidden></span>
     </aside>
   </main>
@@ -92,7 +92,7 @@
     <button id="export-button" class="primary export-button"><svg><use href="#i-export"/></svg><span>检查并导出</span><b id="export-count">0</b></button>
     <button id="stop-button" class="secondary" hidden>当前帧后停止</button>
   </footer>
-  <div class="status-line"><span id="status">准备就绪</span><span id="version">v0.2.11</span></div>
+  <div class="status-line"><span id="status">准备就绪</span><span id="version">v0.2.12</span></div>
   <div id="progress-track" class="progress-track" hidden><div id="progress-fill"></div></div>
   <dialog id="dialog"><form id="dialog-form"><div class="dialog-heading"><h2 id="dialog-title"></h2><button type="button" id="dialog-close" class="icon-button" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div><div id="dialog-content"></div><div class="dialog-actions"><button type="button" id="dialog-cancel" class="secondary">取消</button><button type="submit" id="dialog-submit" class="primary">保存</button></div></form></dialog>
   <script src="js/core.js"></script><script src="js/storage.js"></script><script src="js/bridge.js"></script><script src="js/jobs.js"></script><script src="js/text-input.js"></script><script src="js/window-session.js"></script><script src="js/compact-window.js"></script><script src="js/app.js"></script>
